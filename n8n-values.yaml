@@ -1,0 +1,80 @@
+# N8N Helm Chart Values for OpenShift Deployment
+# Single node deployment with SQLite and persistent storage
+
+# Service configuration
+service:
+  type: ClusterIP
+  port: 5678
+
+# Main node configuration
+main:
+  # Single instance deployment
+  count: 1
+  
+  # Resources
+  resources:
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+  
+  # Persistence configuration using existing PVC
+  persistence:
+    enabled: true
+    existingClaim: n8n-pvc
+    mountPath: "/home/node/.n8n"
+  
+  # Environment variables for SQLite configuration
+  extraEnvVars:
+    DB_TYPE: "sqlite"
+    DB_SQLITE_DATABASE: "/home/node/.n8n/database.sqlite"
+    N8N_PROTOCOL: "https"
+    N8N_PORT: "5678"
+    N8N_HOST: "0.0.0.0"
+    NODE_ENV: "development"
+    N8N_LOG_LEVEL: "info"
+    EXECUTIONS_MODE: "regular"
+
+# Worker configuration - using regular mode (main node handles workers)
+worker:
+  mode: regular
+  count: 1
+
+# Webhook configuration - using regular mode (main node handles webhooks)
+webhook:
+  mode: regular
+  count: 1
+
+# Encryption key for credentials - CHANGE THIS IN PRODUCTION
+encryptionKey: "YOUR_ENCRYPTION_KEY"
+
+# Timezone configuration
+timezone: "America/New_York"
+defaultLocale: en
+
+# Pod Security Context for OpenShift
+# OpenShift assigns UID/GID automatically
+podSecurityContext:
+  runAsNonRoot: true
+
+# Container Security Context for OpenShift
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+    - ALL
+  readOnlyRootFilesystem: false
+  runAsNonRoot: true
+
+# Disable ingress - using OpenShift Route instead
+ingress:
+  enabled: false
+
+# Disable external databases - using SQLite
+redis:
+  enabled: false
+
+postgresql:
+  enabled: false
